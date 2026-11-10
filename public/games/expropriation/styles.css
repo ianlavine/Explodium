@@ -1,0 +1,845 @@
+/* Expropriation Drill. Everything lives in the board host (.xd-board): the mode
+   tabs, then either the drill (map on the left, docket on the right) or an A/B
+   example pair with the rule and key filed underneath. The shell is dark, so
+   this palette is too, and every rule is scoped to xd- classes. */
+
+body:has(.xd-board) #turn-status {
+  display: none;
+}
+
+.play-area:has(.xd-board) {
+  display: block;
+  padding-bottom: 72px; /* clear of the fixed Leave Game button */
+}
+
+.board.xd-board {
+  --xd-surface: #1c232e;
+  --xd-ground: #161b22;
+  --xd-ink: #f2f4f8;
+  --xd-muted: #a9b0bd;
+  --xd-rule: rgba(255, 255, 255, 0.1);
+  --xd-plot: #3a4554;
+  --xd-plot-line: #4a5667;
+  --xd-asphalt: #0b0e13;
+  --xd-asphalt-new: #262e3a;
+  --xd-accent: #8d9cff;
+  --xd-accent-wash: rgba(141, 156, 255, 0.28);
+  --xd-mark: #e98bd5;
+  --xd-ok: #4cc281;
+  --xd-bad: #ff6d60;
+  --xd-miss: #f2a541;
+  --xd-on-chip: #0b0f0d;
+  --xd-stall: #dde3ea;
+  --xd-shop: #2ba79c;
+  --xd-cloth: #5d5137;
+  --xd-weave: rgba(232, 183, 92, 0.36);
+  --xd-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  display: block;
+  width: 100%;
+  margin: 0;
+  overflow: visible;
+  color: var(--xd-ink);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.xd-board [hidden] {
+  display: none !important;
+}
+
+.xd-board p {
+  margin: 0;
+}
+
+.xd-board .ghost-btn {
+  margin-top: 0;
+}
+
+.xd-coord {
+  font-family: var(--xd-mono);
+  font-weight: 600;
+  font-size: 0.92em;
+  white-space: nowrap;
+}
+
+.xd-label {
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--xd-ink);
+}
+
+/* Mode tabs + record */
+.xd-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 28px;
+  padding-bottom: 14px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--xd-rule);
+}
+
+.xd-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.xd-tab {
+  padding: 8px 18px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--xd-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.xd-tab:hover {
+  color: var(--xd-ink);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.xd-tab[aria-pressed="true"] {
+  background: var(--xd-ink);
+  border-color: var(--xd-ink);
+  color: #0f1216;
+}
+
+.xd-stats {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+}
+
+.xd-stats div {
+  display: grid;
+  gap: 1px;
+}
+
+.xd-stats dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--xd-muted);
+}
+
+.xd-stats dd {
+  margin: 0;
+  font-family: var(--xd-mono);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Drill: map + docket */
+.xd-drill {
+  display: grid;
+  grid-template-columns: minmax(0, 600px) minmax(0, 340px);
+  align-items: start;
+  gap: 36px;
+}
+
+@media (max-width: 960px) {
+  .xd-drill {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+  }
+}
+
+.xd-sheet {
+  min-width: 0;
+}
+
+.xd-prompt {
+  font-size: 19px;
+  line-height: 1.4;
+}
+
+.xd-hint {
+  margin: 4px 0 14px !important;
+  color: var(--xd-muted);
+  font-size: 14px;
+}
+
+.xd-wrap {
+  background: var(--xd-surface);
+  border: 1px solid var(--xd-rule);
+  border-radius: 12px;
+  padding: 10px 14px 14px 6px;
+}
+
+.xd-wrap.shake {
+  animation: xd-shake 0.38s ease-in-out;
+}
+
+.xd-grid {
+  --xd-gap: 3px;
+  display: grid;
+  grid-template-columns: 1.7em repeat(var(--n), minmax(0, 1fr));
+  gap: var(--xd-gap);
+}
+
+.xd-grid[data-n="10"] {
+  --xd-gap: 2px;
+}
+
+.xd-lab {
+  display: grid;
+  place-items: center;
+  padding-block: 2px;
+  font-family: var(--xd-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--xd-muted);
+}
+
+.xd-lab.on {
+  color: var(--xd-accent);
+  font-weight: 700;
+}
+
+/* Plots and tiles */
+.xd-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  font: inherit;
+  color: inherit;
+  background: var(--xd-plot);
+  box-shadow: inset 0 0 0 1px var(--xd-plot-line);
+  -webkit-tap-highlight-color: transparent;
+}
+
+button.xd-cell {
+  cursor: pointer;
+}
+
+button.xd-cell.empty:hover {
+  background: color-mix(in srgb, var(--xd-plot), var(--xd-accent) 14%);
+}
+
+.xd-cell:focus-visible {
+  outline: 3px solid var(--xd-accent);
+  outline-offset: 1px;
+  z-index: 5;
+}
+
+.xd-cell.path {
+  background: var(--xd-asphalt);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.xd-cell.path.fresh {
+  background: var(--xd-asphalt-new);
+}
+
+.xd-cell.path.fresh.go {
+  animation: xd-pave 0.42s ease-out both;
+  animation-delay: var(--d, 0ms);
+}
+
+.xd-cell.path.fresh.missed {
+  background-image: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--xd-miss) 45%, transparent) 0 4px,
+    transparent 4px 9px
+  );
+}
+
+.xd-cell.sel {
+  background-image: repeating-linear-gradient(45deg, var(--xd-accent-wash) 0 5px, transparent 5px 10px);
+  box-shadow: inset 0 0 0 2px var(--xd-accent);
+}
+
+.xd-cell.wrong {
+  box-shadow: inset 0 0 0 2px var(--xd-bad);
+}
+
+/* Trucks and stalls obey the same rule, so they share one tile. */
+.xd-cell.stall {
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--xd-stall);
+  box-shadow: none;
+}
+
+.xd-awning {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 32%;
+  background: var(--xd-shop);
+}
+
+.xd-awning::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 45%;
+  background: radial-gradient(50% 100% at 50% 0, var(--xd-shop) 97%, transparent 100%) 0 0 / 25% 100% repeat-x;
+}
+
+.xd-cell.flea {
+  border-radius: 4px;
+  background-color: var(--xd-cloth);
+  background-image:
+    linear-gradient(90deg, var(--xd-weave) 50%, transparent 0),
+    linear-gradient(var(--xd-weave) 50%, transparent 0);
+  background-size: 25% 25%;
+  box-shadow: none;
+}
+
+.xd-cell.new {
+  outline: 3px solid var(--xd-accent);
+  outline-offset: 2px;
+  z-index: 3;
+}
+
+.xd-cell.drop {
+  animation: xd-drop 0.55s cubic-bezier(0.3, 0.7, 0.4, 1.25) 0.12s both;
+}
+
+.xd-cell.hl {
+  outline: 3px solid var(--xd-accent);
+  outline-offset: -1px;
+  z-index: 4;
+}
+
+.xd-cell.diff::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  z-index: 2;
+  border: 2px dashed var(--xd-mark);
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.xd-badge {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: clamp(12px, 38%, 21px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--xd-on-chip);
+  box-shadow: 0 0 0 1.5px var(--xd-surface);
+}
+
+.xd-badge svg {
+  width: 72%;
+  height: 72%;
+}
+
+.xd-badge.ok {
+  background: var(--xd-ok);
+}
+
+.xd-badge.miss {
+  background: var(--xd-miss);
+}
+
+.xd-badge.bad {
+  background: var(--xd-bad);
+}
+
+@keyframes xd-drop {
+  0% {
+    transform: translateY(-26%) scale(1.3);
+    filter: drop-shadow(0 12px 10px rgba(0, 0, 0, 0.45));
+  }
+  70% {
+    transform: translateY(0) scale(0.96);
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.3));
+  }
+  100% {
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes xd-pave {
+  from {
+    background-color: var(--xd-plot);
+  }
+}
+
+@keyframes xd-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(6px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+
+/* Docket */
+.xd-docket {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
+}
+
+.xd-docket .xd-main {
+  width: 100%;
+  font-size: 17px;
+}
+
+.xd-marked {
+  margin-top: 10px !important;
+  color: var(--xd-muted);
+  font-size: 14px;
+}
+
+.xd-marked .xd-coord {
+  color: var(--xd-ink);
+}
+
+.xd-tryagain {
+  margin-top: 12px !important;
+  color: var(--xd-bad);
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.xd-verdict {
+  display: grid;
+  gap: 12px;
+}
+
+.xd-stamp {
+  justify-self: start;
+  padding: 6px 14px 5px;
+  border: 3px solid currentColor;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 2px var(--xd-ground), inset 0 0 0 3.5px currentColor;
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  transform-origin: left center;
+}
+
+.xd-stamp.ok {
+  color: var(--xd-ok);
+}
+
+.xd-stamp.bad {
+  color: var(--xd-bad);
+}
+
+.xd-stamp.go {
+  animation: xd-stamp 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  animation-delay: var(--d, 0ms);
+}
+
+@keyframes xd-stamp {
+  from {
+    transform: rotate(-9deg) scale(1.7);
+    opacity: 0;
+  }
+  to {
+    transform: rotate(-4deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.xd-whys {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+
+.xd-whys:empty {
+  display: none;
+}
+
+.xd-why {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--xd-rule);
+  border-radius: 8px;
+  background: var(--xd-surface);
+  color: var(--xd-ink);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+
+.xd-why:hover {
+  border-color: rgba(141, 156, 255, 0.5);
+}
+
+.xd-why.on {
+  border-color: var(--xd-accent);
+  box-shadow: inset 0 0 0 1px var(--xd-accent);
+}
+
+.xd-why:focus-visible {
+  outline: 3px solid var(--xd-accent);
+  outline-offset: 2px;
+}
+
+.xd-chip {
+  margin-top: 1px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  color: var(--xd-on-chip);
+  font-family: var(--xd-mono);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.xd-chip.ok {
+  background: var(--xd-ok);
+}
+
+.xd-chip.miss {
+  background: var(--xd-miss);
+}
+
+.xd-chip.bad {
+  background: var(--xd-bad);
+}
+
+.xd-st {
+  display: block;
+  margin-bottom: 1px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--xd-muted);
+}
+
+/* Rule, key and size */
+.xd-reference {
+  display: grid;
+  gap: 22px;
+}
+
+.xd-reference section,
+.xd-size {
+  padding-top: 16px;
+  border-top: 1px solid var(--xd-rule);
+}
+
+.xd-rule ol {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding-left: 1.3em;
+}
+
+.xd-rule p {
+  color: var(--xd-muted);
+  font-size: 14px;
+}
+
+.xd-legend ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+}
+
+.xd-legend li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+
+.xd-legend li > span:last-child {
+  min-width: 0;
+}
+
+.xd-legend .xd-cell {
+  width: 30px;
+  flex: none;
+}
+
+.xd-legend small {
+  display: block;
+  color: var(--xd-muted);
+  font-size: 12px;
+}
+
+.xd-seg {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 999px;
+}
+
+.xd-seg button {
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--xd-ink);
+  font: 600 14px var(--xd-mono);
+  cursor: pointer;
+}
+
+.xd-seg button + button {
+  border-left: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.xd-seg button[aria-pressed="true"] {
+  background: var(--xd-ink);
+  color: #0f1216;
+}
+
+.xd-size p {
+  margin-top: 8px !important;
+  color: var(--xd-muted);
+  font-size: 13px;
+}
+
+/* Examples */
+.xd-ex-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 28px;
+  margin-bottom: 22px;
+}
+
+.xd-ex-head > div:first-child {
+  min-width: 0;
+  max-width: 62ch;
+}
+
+.xd-eyebrow {
+  margin-bottom: 4px !important;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--xd-muted);
+}
+
+.xd-lesson-title {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 30px);
+  font-weight: 700;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.xd-ex-intro {
+  margin-top: 6px !important;
+  color: var(--xd-muted);
+}
+
+.xd-lesson-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.xd-lesson-nav button {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 50%;
+  background: var(--xd-surface);
+  color: var(--xd-ink);
+  font: 600 14px var(--xd-mono);
+  cursor: pointer;
+}
+
+.xd-lesson-nav button:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.xd-lesson-nav button[aria-current="true"] {
+  background: var(--xd-ink);
+  border-color: var(--xd-ink);
+  color: #0f1216;
+}
+
+.xd-lesson-nav button.solved::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--xd-ok);
+  box-shadow: 0 0 0 2px var(--xd-ground);
+}
+
+.xd-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+
+@media (max-width: 760px) {
+  .xd-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.xd-side {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  max-width: 460px;
+}
+
+.xd-side-label {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.xd-letter {
+  flex: none;
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 0.8;
+}
+
+.xd-cap {
+  font-size: 16px;
+}
+
+.xd-cap2 {
+  color: var(--xd-muted);
+  font-size: 14px;
+}
+
+.xd-ring-key {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: 0.3em;
+  border: 2px dashed var(--xd-mark);
+  border-radius: 3px;
+  vertical-align: -0.1em;
+}
+
+.xd-result {
+  font-size: 15px;
+}
+
+.xd-result.wrongtry {
+  color: var(--xd-bad);
+  font-weight: 700;
+}
+
+.xd-pill {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  color: var(--xd-on-chip);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  vertical-align: 0.1em;
+}
+
+.xd-pill.ok {
+  background: var(--xd-ok);
+}
+
+.xd-pill.bad {
+  background: var(--xd-bad);
+}
+
+.xd-ex-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}
+
+.xd-ex-actions .xd-main {
+  min-width: 190px;
+}
+
+.xd-lesson-text {
+  max-width: 70ch;
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 2px solid var(--xd-ink);
+}
+
+.xd-lesson-text p {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.xd-ref-wide {
+  margin-top: 40px;
+}
+
+.xd-ref-wide .xd-reference {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+}
+
+@media (max-width: 760px) {
+  .xd-ref-wide .xd-reference {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xd-cell.drop,
+  .xd-cell.path.fresh.go,
+  .xd-stamp.go,
+  .xd-wrap.shake {
+    animation: none;
+  }
+}

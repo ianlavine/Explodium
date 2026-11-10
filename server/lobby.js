@@ -21,6 +21,7 @@ import { createBugGame } from "./games/bug-game/game.js";
 import { createLostCitiesGame } from "./games/lost-cities/game.js";
 import { createBluffRaceGame } from "./games/bluff-race/game.js";
 import { createJabbleGame } from "./games/jabble/game.js";
+import { createExpropriationGame } from "./games/expropriation/game.js";
 
 export function createLobby(io) {
   const queueByGame = new Map(); // queueKey -> [socketId]
@@ -44,7 +45,8 @@ export function createLobby(io) {
     createBugGame(ctx),
     createLostCitiesGame(ctx),
     createBluffRaceGame(ctx),
-    createJabbleGame(ctx, { id: "jabble", stateKey: "jabble" })
+    createJabbleGame(ctx, { id: "jabble", stateKey: "jabble" }),
+    createExpropriationGame(ctx)
   ];
   const gamesById = new Map(games.map((game) => [game.id, game]));
 

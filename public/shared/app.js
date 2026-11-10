@@ -38,7 +38,8 @@ const GAMES = [
   { id: "bug-game", name: "Bug Game", export: "bugGame", state: "bugGame" },
   { id: "lost-cities", name: "Lost Cities", export: "lostCities", state: "lostCities" },
   { id: "bluff-race", name: "Bluff Race", export: "bluffRace", state: "bluffRace" },
-  { id: "jabble", name: "Jabble", export: "jabble", state: "jabble" }
+  { id: "jabble", name: "Jabble", export: "jabble", state: "jabble" },
+  { id: "expropriation", name: "Expropriation Drill", export: "expropriation", state: "expropriation" }
 ];
 
 const entryFor = (id) => GAMES.find((g) => g.id === id);
