@@ -1,0 +1,320 @@
+/* Go. The board is one SVG in the app's colours (wood, dark lines, shaded
+   stones); the panel on the right holds the players, buttons and the count. */
+
+.go-board {
+  display: block;
+  grid-template-columns: none;
+  width: min(780px, calc(100vw - 460px), calc(100vh - 170px));
+  min-width: 300px;
+  margin: 4px 0 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.play-area:has(.go-board) {
+  display: block;
+  padding-bottom: 72px;
+}
+
+.go-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.45));
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.go-board.can-place .go-svg {
+  cursor: pointer;
+}
+
+.go-lines line {
+  stroke: #3b2a12;
+  stroke-width: 1.4;
+}
+
+.go-labels text {
+  fill: rgba(59, 42, 18, 0.75);
+  font: 600 14px/1 system-ui, sans-serif;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.go-star {
+  fill: #3b2a12;
+}
+
+.go-shadow {
+  fill: rgba(0, 0, 0, 0.28);
+}
+
+.go-stone.fresh {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: goDrop 0.22s cubic-bezier(0.25, 0.8, 0.35, 1.15);
+}
+
+@keyframes goDrop {
+  from {
+    transform: scale(1.18);
+    opacity: 0.4;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.go-stone.dead {
+  opacity: 0.45;
+}
+
+.go-dead-x {
+  stroke-width: 3;
+  stroke-linecap: round;
+  fill: none;
+}
+
+.go-dead-x.on-b {
+  stroke: #f4f2ec;
+}
+
+.go-dead-x.on-w {
+  stroke: #15171a;
+}
+
+.go-last {
+  fill: none;
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+
+.go-last.on-b {
+  stroke: rgba(255, 255, 255, 0.85);
+}
+
+.go-last.on-w {
+  stroke: rgba(0, 0, 0, 0.7);
+}
+
+.go-own {
+  pointer-events: none;
+}
+
+.go-own.b {
+  fill: #15171a;
+}
+
+.go-own.w {
+  fill: #f4f2ec;
+}
+
+.go-ghost {
+  pointer-events: none;
+}
+
+.go-ghost.b {
+  fill: rgba(21, 23, 26, 0.45);
+}
+
+.go-ghost.w {
+  fill: rgba(244, 242, 236, 0.6);
+}
+
+.go-ghost-no {
+  fill: none;
+  stroke: rgba(229, 72, 77, 0.8);
+  stroke-width: 3;
+  pointer-events: none;
+}
+
+/* --- panel ------------------------------------------------------------------ */
+
+.go-panel {
+  width: 360px;
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.go-players {
+  display: grid;
+  gap: 8px;
+}
+
+.go-player {
+  position: relative;
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  column-gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.go-player.to-move {
+  border-color: #e8b04a;
+  background: rgba(232, 176, 74, 0.08);
+}
+
+.go-player.won {
+  border-color: #3ccf8e;
+}
+
+.go-player-stone {
+  width: 30px;
+  height: 30px;
+}
+
+.go-player-stone .b {
+  fill: #15171a;
+  stroke: #5c5f66;
+  stroke-width: 1.5;
+}
+
+.go-player-stone .w {
+  fill: #f4f2ec;
+}
+
+.go-player-name,
+.go-player-caps {
+  display: grid;
+  gap: 2px;
+}
+
+.go-player-caps {
+  text-align: right;
+}
+
+.go-player small {
+  color: #9aa1ab;
+  font-size: 12px;
+}
+
+.go-player strong {
+  font-size: 16px;
+}
+
+.go-thinking {
+  position: absolute;
+  right: 14px;
+  bottom: -9px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #e8b04a;
+  color: #1b1203;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.go-status,
+.go-note {
+  margin: 0;
+  color: #c9ccd1;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.go-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.go-buttons .ghost-btn,
+.go-buttons .primary-btn {
+  margin-top: 0;
+  padding: 10px 20px;
+}
+
+.go-buttons .ghost-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.go-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #9aa1ab;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.go-count,
+.go-result {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.go-count-head {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.go-result {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.go-result.win {
+  border-color: #3ccf8e;
+  color: #3ccf8e;
+}
+
+.go-result.loss {
+  border-color: #e5484d;
+  color: #ff8a8d;
+}
+
+.go-score {
+  display: grid;
+  gap: 6px;
+}
+
+.go-score-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 10px;
+  font-size: 13px;
+  color: #9aa1ab;
+}
+
+.go-score-row span:first-child {
+  color: #f1ede6;
+  font-weight: 600;
+}
+
+.go-score-row span:nth-child(2) {
+  grid-column: 1;
+}
+
+.go-score-row strong {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  font-size: 20px;
+  color: #f1ede6;
+}
+
+.go-rules summary {
+  cursor: pointer;
+  color: #9aa1ab;
+}
+
+.go-rules ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  color: #c9ccd1;
+  font-size: 13px;
+  line-height: 1.5;
+}
