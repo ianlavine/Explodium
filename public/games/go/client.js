@@ -7,6 +7,7 @@
 import "./engine-client.js";
 import { socket, els, app, setBotThinking, prefersReducedMotion } from "../../shared/context.js";
 import { Review, unloadKataGo } from "./review.js";
+import { codeOf, parseCode } from "./rules.js";
 
 const CELL = 52; // svg units between lines
 const MARGIN = 40; // board edge to the outer lines (room for the coordinates)
@@ -38,6 +39,11 @@ let territory = null; // { cells, ownership } for the board it was worked out on
 let animatedMove = null;
 let rulesOpen = false;
 let review = null; // the review open, if any
+let codeOpen = false;
+let codeDraft = null; // what's typed in the code box
+let codeNote = null;
+let restoring = null; // a game to put back: { code, moves }
+let lost = false; // the server no longer has this (finished) game
 let scrubbing = false; // dragging along its graph
 
 const isActive = () => app.currentGame?.id === "go";
@@ -341,7 +347,9 @@ function renderPanel() {
     ${status ? `<p class="go-status">${status}</p>` : ""}
     ${middle}
     ${controls}
-    <details class="go-rules"${rulesOpen ? " open" : ""}>
+    ${offline() && state.phase === "playing" && !state.start && !state.moves.length && savedGame() ? `<div class="go-buttons"><button type="button" class="ghost-btn go-continue">Continue unfinished game</button></div>` : ""}
+    ${codePanel()}
+    <details class="go-rules go-howto"${rulesOpen ? " open" : ""}>
       <summary>How to play</summary>
       <ul>
         <li>Black and White take turns placing a stone on an empty point. Black goes first.</li>
@@ -384,6 +392,86 @@ function requestTerritory() {
   if (showTerritory && state?.phase === "playing") emit("go_territory");
 }
 
+// --- codes, and games cut off --------------------------------------------------------
+
+const SAVED = "go.unfinished";
+const offline = () => app.isBotGame || app.isSoloGame; // not against a person
+const currentCode = () => codeOf(state.cells, state.toMove, myColour());
+
+// The game so far: where it started, and the moves since.
+const record = () => ({
+  code: codeOf(state.start?.cells ?? state.cells.map(() => 0), state.start?.toMove ?? BLACK, myColour()),
+  moves: state.moves
+});
+
+function savedGame() {
+  try {
+    const g = JSON.parse(localStorage.getItem(SAVED));
+    return g && !parseCode(g.code).error && Array.isArray(g.moves) ? g : null;
+  } catch {
+    return null;
+  }
+}
+
+// Keeps an unfinished game in this browser, in case the page goes.
+function save() {
+  if (!offline()) return;
+  try {
+    if (state.phase === "over") localStorage.removeItem(SAVED);
+    else if (state.moves.length || state.start) localStorage.setItem(SAVED, JSON.stringify(record()));
+  } catch {
+    // private windows may refuse; the game goes on
+  }
+}
+
+function load(game) {
+  note = null;
+  codeDraft = null;
+  codeNote = null;
+  animatedMove = null;
+  emit("go_load", game);
+}
+
+function loadTyped() {
+  const parsed = parseCode(codeDraft ?? currentCode());
+  if (parsed.error) {
+    codeNote = parsed.error;
+    renderPanel();
+  } else load({ code: codeDraft ?? currentCode() });
+}
+
+function newRoom() {
+  socket.emit(app.isBotGame ? "start_bot" : "start_solo", { gameId: "go", botLevel: app.botLevel });
+}
+
+// The server drops a game as soon as the connection does (or when it
+// restarts). Once back, ask for a new one and put the game back as it was.
+socket.on("disconnect", () => {
+  if (!isActive() || !state) return;
+  lost = true;
+  state.canUndo = false;
+  if (state.phase !== "over") els.turnStatus.textContent = offline() ? "Reconnecting…" : "The connection was lost.";
+});
+socket.on("connect", () => {
+  if (!isActive() || !state || !lost || !offline() || state.phase === "over") return;
+  restoring = record();
+  newRoom();
+});
+
+// The position as text, to copy; paste another over it and load it.
+function codePanel() {
+  return `<details class="go-rules go-code"${codeOpen ? " open" : ""}>
+    <summary>Position code</summary>
+    <input type="text" class="go-code-text" aria-label="Position code" spellcheck="false" autocomplete="off" value="${(codeDraft ?? currentCode()).replace(/[&"<>]/g, "")}" />
+    ${codeNote ? `<p class="go-note">${codeNote}</p>` : ""}
+    <div class="go-buttons">
+      <button type="button" class="ghost-btn go-copy">Copy</button>
+      ${offline() ? `<button type="button" class="ghost-btn go-load">Load</button>` : ""}
+    </div>
+    ${offline() ? `<p class="go-note">To set up a game, paste its code here and press Load. The two letters at the end are whose turn it is, then your colour (b or w).</p>` : ""}
+  </details>`;
+}
+
 // --- review --------------------------------------------------------------------------
 
 function openReview() {
@@ -391,6 +479,7 @@ function openReview() {
   const solo = app.isSoloGame;
   review = new Review({
     moves: state.moves,
+    start: state.start,
     komi: state.komi,
     side: solo ? null : myColour(),
     names: {
@@ -526,7 +615,23 @@ els.hand.addEventListener("click", (event) => {
     if (window.confirm("Resign this game?")) emit("go_resign");
   } else if (t.closest(".go-accept")) emit("go_accept");
   else if (t.closest(".go-play-on")) emit("go_play_on");
-  else if (t.closest(".go-again")) emit("go_restart");
+  else if (t.closest(".go-again")) {
+    if (lost && offline()) newRoom();
+    else emit("go_restart");
+  } else if (t.closest(".go-continue")) load(savedGame());
+  else if (t.closest(".go-load")) loadTyped();
+  else if (t.closest(".go-copy")) {
+    const box = els.hand.querySelector(".go-code-text");
+    box.select();
+    navigator.clipboard?.writeText(box.value).then(() => (t.textContent = "Copied"), () => {});
+  }
+});
+
+els.hand.addEventListener("input", (event) => {
+  if (isActive() && event.target.classList.contains("go-code-text")) codeDraft = event.target.value;
+});
+els.hand.addEventListener("keydown", (event) => {
+  if (isActive() && event.key === "Enter" && offline() && event.target.classList.contains("go-code-text")) loadTyped();
 });
 
 els.hand.addEventListener("change", (event) => {
@@ -538,7 +643,8 @@ els.hand.addEventListener(
   "toggle",
   (event) => {
     if (isActive() && event.target instanceof HTMLDetailsElement && event.target.classList.contains("go-rules")) {
-      rulesOpen = event.target.open;
+      if (event.target.classList.contains("go-code")) codeOpen = event.target.open;
+      else rulesOpen = event.target.open;
     }
   },
   true
@@ -578,6 +684,7 @@ function resetUi() {
 
 function forget() {
   closeReview();
+  codeDraft = codeNote = null;
   state = null;
   hover = null;
   note = null;
@@ -595,6 +702,15 @@ export const go = {
     if (!payload.go) return false;
     const prev = state;
     state = payload.go;
+    lost = false;
+    if (restoring) {
+      const game = restoring;
+      restoring = null;
+      load(game);
+      return true;
+    }
+    if (!prev || prev.cells.join("") !== state.cells.join("")) codeDraft = codeNote = null;
+    save();
     if (state.phase !== "over") closeReview();
     if (!prev || state.moveCount !== prev.moveCount || state.phase !== prev.phase) note = null;
     if (prev && state.moveCount < prev.moveCount) animatedMove = null;

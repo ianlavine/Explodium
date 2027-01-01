@@ -13,10 +13,10 @@ const RATINGS = ["Best", "Good", "Inaccuracy", "Mistake", "Blunder"];
 const BEST = 0, GOOD = 1, INACCURACY = 2, MISTAKE = 3, BLUNDER = 4;
 const grade = (points) => (points < 1 ? GOOD : points < 3 ? INACCURACY : points < 6 ? MISTAKE : BLUNDER);
 
-// Every position of a game: the empty board, then the board after each move.
+// Every position of a game: the board it started from, then the board after each move.
 // Moves after two passes (playing on after a count) resume the game first.
-export function positionsOf(moves) {
-  const s = new GameState();
+export function positionsOf(moves, start = null) {
+  const s = start ? GameState.fromBoard(start.cells, start.toMove) : new GameState();
   const out = [s.clone()];
   for (const m of moves) {
     if (s.isOver) s.resume();
@@ -79,8 +79,8 @@ export class Review {
   // `side` is whose lead is shown, and whose moves are counted (null: both
   // players', for hot-seat). `names` says who each colour is. `margin` is
   // Black's in the count that ended the game, if one did.
-  constructor({ moves, komi, side, names, margin, onChange }) {
-    this.positions = positionsOf(moves);
+  constructor({ moves, start, komi, side, names, margin, onChange }) {
+    this.positions = positionsOf(moves, start);
     this.moves = moves.slice(0, this.positions.length - 1);
     this.side = side;
     this.names = names;

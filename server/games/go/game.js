@@ -13,7 +13,7 @@
 //   both players have to accept.
 // - Resigning. Bots from level 2 up resign a game no move wins.
 // Against a bot or hot-seat, moves can be taken back.
-import { GameState, PASS, BLACK, scoreArea } from "../../../public/games/go/rules.js";
+import { GameState, PASS, BLACK, parseCode, scoreArea } from "../../../public/games/go/rules.js";
 import {
   BOT_LEVELS,
   BrowserEngine,
@@ -40,6 +40,7 @@ const COUNT_MIN_MS = 300;
 function newGame(blackSeat) {
   return {
     state: new GameState(),
+    start: null, // { cells, toMove } when the game was set up from a code
     blackSeat,
     phase: "playing", // "playing" | "counting" | "over"
     score: null, // the count, while counting and after a counted game
@@ -90,8 +91,9 @@ function view(room) {
     ko: s.ko,
     prisoners: s.prisoners,
     moveCount: s.moveCount,
-    // The whole game once it is over, for the review.
-    moves: g.phase === "over" ? s.moves : null,
+    // The whole game: for the review, and to put it back after a lost connection.
+    start: g.start,
+    moves: s.moves,
     lastMove: s.lastMove,
     blackSeat: g.blackSeat,
     phase: g.phase,
@@ -339,6 +341,28 @@ export function createGoGame({ io, rooms }) {
         if (!room) return;
         invalidate(room);
         room.go = newGame(1 - room.go.blackSeat);
+        after(roomId, room);
+      });
+
+      // Sets up a position from a code (see rules.js), then any moves played
+      // from it. Not in online games.
+      socket.on("go_load", ({ roomId, code, moves } = {}) => {
+        const room = goRoom(socket, roomId);
+        if (!room || !canTakeBack(room)) return;
+        const p = parseCode(code);
+        if (p.error) return;
+        invalidate(room);
+        const g = newGame(room.isBot && p.you !== BLACK ? BOT_SEAT : 0);
+        g.start = { cells: p.cells, toMove: p.toMove };
+        g.state = GameState.fromBoard(p.cells, p.toMove);
+        for (const m of Array.isArray(moves) ? moves.slice(0, 1000) : []) {
+          if (g.state.isOver) g.state.resume();
+          const before = g.state.clone();
+          if (!g.state.play(m)) break;
+          if (!room.isBot || seatOfColour(g, before.toMove) !== BOT_SEAT) g.undo.push(before);
+        }
+        room.go = g;
+        if (g.state.isOver) beginCounting(roomId, room);
         after(roomId, room);
       });
 

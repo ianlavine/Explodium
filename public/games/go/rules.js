@@ -287,3 +287,33 @@ export function deadStones(cells, size, ownership) {
   }
   return dead;
 }
+
+// --- position codes --------------------------------------------------------------
+
+// A position as text: the rows from the top, a letter for each stone (b or w)
+// and a number for a run of empty points; then whose turn it is; then which
+// colour you are. "9/9/9/9/4b4/9/9/9/9-w-b": one black stone in the middle,
+// White to move, you are Black.
+export function codeOf(cells, toMove, you) {
+  const size = Math.round(Math.sqrt(cells.length));
+  const rows = [];
+  for (let r = 0; r < size; r += 1) {
+    const row = cells.slice(r * size, (r + 1) * size).map((c) => ".bw"[c]).join("");
+    rows.push(row.replace(/\.+/g, (run) => run.length));
+  }
+  return `${rows.join("/")}-${".bw"[toMove]}-${".bw"[you]}`;
+}
+
+// { cells, toMove, you }, or { error } saying what's wrong with it.
+export function parseCode(text, size = 9) {
+  const bad = { error: "That isn't a position code." };
+  const m = /^([1-9bw/]+)-([bw])-([bw])$/.exec(String(text).slice(0, 300).trim().toLowerCase());
+  if (!m) return bad;
+  const rows = m[1].split("/").map((r) => r.replace(/[1-9]/g, (n) => ".".repeat(Number(n))));
+  if (rows.length !== size || rows.some((r) => r.length !== size)) return bad;
+  const cells = [...rows.join("")].map((ch) => ".bw".indexOf(ch));
+  if (groups(cells, size).some((g) => g.liberties.size === 0)) {
+    return { error: "That position has stones with no liberties." };
+  }
+  return { cells, toMove: ".bw".indexOf(m[2]), you: ".bw".indexOf(m[3]) };
+}

@@ -452,3 +452,17 @@
 
 .go-review .ghost-btn { margin-top: 0; padding: 10px 0; }
 .go-review .ghost-btn:disabled { opacity: 0.35; cursor: default; }
+
+.go-code-text {
+  width: 100%;
+  box-sizing: border-box;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(0, 0, 0, 0.25);
+  color: #f1ede6;
+  font: 13px/1.3 ui-monospace, Menlo, monospace;
+}
+
+.go-code .go-note { margin: 10px 0 0; font-size: 13px; }
