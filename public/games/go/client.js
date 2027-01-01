@@ -6,6 +6,7 @@
 // Keys: P pass, U take back, T territory.
 import "./engine-client.js";
 import { socket, els, app, setBotThinking, prefersReducedMotion } from "../../shared/context.js";
+import { Review, unloadKataGo } from "./review.js";
 
 const CELL = 52; // svg units between lines
 const MARGIN = 40; // board edge to the outer lines (room for the coordinates)
@@ -36,6 +37,8 @@ let showTerritory = false;
 let territory = null; // { cells, ownership } for the board it was worked out on
 let animatedMove = null;
 let rulesOpen = false;
+let review = null; // the review open, if any
+let scrubbing = false; // dragging along its graph
 
 const isActive = () => app.currentGame?.id === "go";
 const other = (s) => (s === BLACK ? WHITE : BLACK);
@@ -148,11 +151,13 @@ function renderBoard() {
     })
     .join("");
 
-  const dead = new Set(state.score?.dead ?? []);
-  const last = state.lastMove;
-  const fresh = last !== null && last !== PASS && animatedMove !== state.moveCount && !prefersReducedMotion();
+  const shown = review?.board();
+  const cells = shown?.cells ?? state.cells;
+  const dead = new Set(shown ? [] : state.score?.dead ?? []);
+  const last = shown ? shown.last : state.lastMove;
+  const fresh = !shown && last !== null && last !== PASS && animatedMove !== state.moveCount && !prefersReducedMotion();
   let stones = "";
-  state.cells.forEach((c, p) => {
+  cells.forEach((c, p) => {
     if (!c) return;
     const cls = [];
     if (dead.has(p)) cls.push("dead");
@@ -165,9 +170,16 @@ function renderBoard() {
     }
   });
   let marker = "";
-  if (last !== null && last !== PASS && state.cells[last]) {
+  if (last !== null && last !== PASS && cells[last]) {
     const [x, y] = xy(last);
-    marker = `<circle class="go-last ${state.cells[last] === BLACK ? "on-b" : "on-w"}" cx="${x}" cy="${y}" r="${CELL * 0.17}" />`;
+    marker = shown?.ring
+      ? `<circle class="go-ring ${shown.ring}" cx="${x}" cy="${y}" r="${CELL * 0.47}" />`
+      : `<circle class="go-last ${cells[last] === BLACK ? "on-b" : "on-w"}" cx="${x}" cy="${y}" r="${CELL * 0.17}" />`;
+  }
+  if (shown?.better) {
+    const [x, y] = xy(shown.better.point);
+    marker += `<circle class="go-ghost ${shown.better.colour === BLACK ? "b" : "w"}" cx="${x}" cy="${y}" r="${CELL * 0.47}" />
+      <circle class="go-ring best" cx="${x}" cy="${y}" r="${CELL * 0.47}" />`;
   }
 
   els.gameBoard.innerHTML = `<svg class="go-svg" viewBox="0 0 ${V} ${V}" role="img" aria-label="Go board">
@@ -186,7 +198,7 @@ function renderBoard() {
     <g class="go-lines">${lines}</g>
     <g class="go-labels">${labels}</g>
     ${stars}
-    <g class="go-own-layer">${ownershipLayer()}</g>
+    <g class="go-own-layer">${shown ? "" : ownershipLayer()}</g>
     ${stones}${marker}
     <g class="go-ghost-layer"></g>
   </svg>`;
@@ -284,6 +296,10 @@ function renderPanel() {
     els.hand.innerHTML = "";
     return;
   }
+  if (review) {
+    els.hand.innerHTML = review.panel();
+    return;
+  }
   const playing = state.phase === "playing";
   const status = statusLine();
   let middle = "";
@@ -305,6 +321,7 @@ function renderPanel() {
     middle = `<div class="go-result ${resultClass()}">${resultText()}</div>
       ${state.score ? scoreLines(state.score) : ""}
       <div class="go-buttons"><button type="button" class="primary-btn go-again">Play again</button>
+      ${state.moves?.length ? `<button type="button" class="ghost-btn go-open-review">Review</button>` : ""}
       ${state.canUndo ? `<button type="button" class="ghost-btn go-undo">Take back</button>` : ""}</div>`;
   }
 
@@ -365,6 +382,52 @@ function render() {
 
 function requestTerritory() {
   if (showTerritory && state?.phase === "playing") emit("go_territory");
+}
+
+// --- review --------------------------------------------------------------------------
+
+function openReview() {
+  if (!state?.moves?.length || review) return;
+  const solo = app.isSoloGame;
+  review = new Review({
+    moves: state.moves,
+    komi: state.komi,
+    side: solo ? null : myColour(),
+    names: {
+      [BLACK]: solo ? "Black" : colourPlayer(BLACK),
+      [WHITE]: solo ? "White" : colourPlayer(WHITE)
+    },
+    margin: state.score?.margin ?? null,
+    onChange: render
+  });
+  render();
+}
+
+function closeReview() {
+  review?.close();
+  review = null;
+  scrubbing = false;
+}
+
+function scrub(event) {
+  const graph = els.hand.querySelector(".go-graph");
+  if (graph) review.show(review.positionAt(event.clientX, graph.getBoundingClientRect()));
+}
+
+els.hand.addEventListener("pointerdown", (event) => {
+  if (!isActive() || !review || !(event.target instanceof Element) || !event.target.closest(".go-graph")) return;
+  event.preventDefault();
+  scrubbing = true;
+  scrub(event);
+});
+// The graph is redrawn while it's dragged, so the drag is followed from here.
+window.addEventListener("pointermove", (event) => {
+  if (scrubbing && review) scrub(event);
+});
+for (const end of ["pointerup", "pointercancel"]) {
+  window.addEventListener(end, () => {
+    scrubbing = false;
+  });
 }
 
 // --- input ---------------------------------------------------------------------------
@@ -448,7 +511,16 @@ els.hand.addEventListener("click", (event) => {
   if (!isActive() || !state) return;
   const t = event.target;
   if (!(t instanceof Element)) return;
-  if (t.closest(".go-pass")) pass();
+  if (review) {
+    const act = t.closest("[data-review]")?.dataset.review;
+    if (act === "close") {
+      closeReview();
+      render();
+    } else if (act) review.act(act);
+    return;
+  }
+  if (t.closest(".go-open-review")) openReview();
+  else if (t.closest(".go-pass")) pass();
   else if (t.closest(".go-undo")) undo();
   else if (t.closest(".go-resign")) {
     if (window.confirm("Resign this game?")) emit("go_resign");
@@ -476,6 +548,16 @@ window.addEventListener("keydown", (event) => {
   if (!isActive() || !state || event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
   const k = event.key.toLowerCase();
+  if (review) {
+    if (k === "arrowleft") review.step(-1);
+    else if (k === "arrowright") review.step(1);
+    else if (k === "escape") {
+      closeReview();
+      render();
+    } else return;
+    event.preventDefault();
+    return;
+  }
   if (k === "p") pass();
   else if (k === "u") undo();
   else if (k === "t" && state.phase === "playing") toggleTerritory(!showTerritory);
@@ -495,6 +577,7 @@ function resetUi() {
 }
 
 function forget() {
+  closeReview();
   state = null;
   hover = null;
   note = null;
@@ -512,6 +595,7 @@ export const go = {
     if (!payload.go) return false;
     const prev = state;
     state = payload.go;
+    if (state.phase !== "over") closeReview();
     if (!prev || state.moveCount !== prev.moveCount || state.phase !== prev.phase) note = null;
     if (prev && state.moveCount < prev.moveCount) animatedMove = null;
     resetGameUi();
@@ -530,5 +614,8 @@ export const go = {
   resetUi,
   onMatchFound: forget,
   onOpponentLeft: forget,
-  onExit: forget
+  onExit() {
+    forget();
+    unloadKataGo(); // gives the graphics memory back
+  }
 };

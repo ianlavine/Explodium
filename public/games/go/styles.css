@@ -318,3 +318,137 @@
   font-size: 13px;
   line-height: 1.5;
 }
+
+/* --- review ----------------------------------------------------------------- */
+
+.go-panel {
+  --go-best: #3ccf8e;
+  --go-good: #8fa7bf;
+  --go-inaccuracy: #f2c94c;
+  --go-mistake: #ff8a5c;
+  --go-blunder: #e5484d;
+}
+
+.go-ring {
+  fill: none;
+  stroke-width: 4;
+  pointer-events: none;
+}
+
+.go-ring.best { stroke: #3ccf8e; }
+.go-ring.good { stroke: #8fa7bf; }
+.go-ring.inaccuracy { stroke: #f2c94c; }
+.go-ring.mistake { stroke: #ff8a5c; }
+.go-ring.blunder { stroke: #e5484d; }
+
+.go-review {
+  display: grid;
+  gap: 10px;
+}
+
+.go-counts {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.go-counts > div {
+  display: grid;
+  justify-items: center;
+  padding: 6px 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.go-counts strong { font-size: 18px; }
+.go-counts small { color: #9aa1ab; font-size: 11px; }
+.go-counts .best strong, .go-rating.best { color: var(--go-best); }
+.go-counts .good strong, .go-rating.good { color: var(--go-good); }
+.go-counts .inaccuracy strong, .go-rating.inaccuracy { color: var(--go-inaccuracy); }
+.go-counts .mistake strong, .go-rating.mistake { color: var(--go-mistake); }
+.go-counts .blunder strong, .go-rating.blunder { color: var(--go-blunder); }
+
+.go-progress {
+  height: 4px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.go-progress i {
+  display: block;
+  height: 100%;
+  background: #e8b04a;
+}
+
+.go-progress.loading i { background: #8fa7bf; }
+
+.go-move {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+}
+
+.go-move > div { display: grid; gap: 3px; }
+.go-rating { font-size: 14px; font-weight: 700; }
+.go-move > b { font-size: 44px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; }
+.go-move > b.ahead { color: #3ccf8e; }
+.go-move > b.behind { color: #e5484d; }
+
+.go-graph {
+  position: relative;
+  height: max(160px, calc(100vh - 465px));
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.go-graph svg { display: block; width: 100%; height: 100%; }
+.go-graph line, .go-graph polyline { vector-effect: non-scaling-stroke; fill: none; }
+.go-graph .grid { stroke: rgba(154, 161, 171, 0.14); }
+.go-graph .mid { stroke: rgba(154, 161, 171, 0.5); stroke-dasharray: 3 3; }
+.go-graph .line { stroke: rgba(241, 237, 230, 0.85); stroke-width: 1.5; }
+.go-graph .cursor { stroke: #e8b04a; stroke-width: 2; }
+.go-graph .ahead { fill: rgba(60, 207, 142, 0.28); }
+.go-graph .behind { fill: rgba(229, 72, 77, 0.28); }
+
+.go-graph span {
+  position: absolute;
+  right: 10px;
+  color: #9aa1ab;
+  font-size: 11px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.go-graph-top { top: 8px; }
+.go-graph-bottom { bottom: 8px; }
+
+.go-graph-dot {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.go-graph-dot.inaccuracy { background: var(--go-inaccuracy); }
+.go-graph-dot.mistake { background: var(--go-mistake); }
+.go-graph-dot.blunder { background: var(--go-blunder); }
+
+.go-steps {
+  display: grid;
+  grid-template-columns: 52px 52px 1fr 52px 52px;
+  gap: 8px;
+  align-items: center;
+  text-align: center;
+  color: #9aa1ab;
+  font-variant-numeric: tabular-nums;
+}
+
+.go-review .ghost-btn { margin-top: 0; padding: 10px 0; }
+.go-review .ghost-btn:disabled { opacity: 0.35; cursor: default; }
