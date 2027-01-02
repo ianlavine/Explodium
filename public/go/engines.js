@@ -188,18 +188,18 @@ export const katago = new KataGo();
 
 // KataGo, held back: each move's chance of being picked falls by a factor e
 // for every `slack` points it gives away, and a move that gives away more
-// than `worst` is never picked. `bot` is the search bot that plays instead
+// than `worst` is never picked. `root` is the visits of the search that finds
+// the best moves. `bot` is the search bot that plays instead
 // where KataGo can't run. Keep in step with Level.kata and Level.oldBot in
 // the iPhone app.
 export const LEVELS = [
-  { slack: 2.7, worst: 16, resigns: false, bot: { playouts: 320, threads: 1, resignBelow: 0 } },
-  { slack: 1.8, worst: 11, resigns: true, bot: { playouts: 1300, threads: 1, resignBelow: 0.05 } },
-  { slack: 1.0, worst: 6, resigns: true, bot: { playouts: 10000, threads: 1, resignBelow: 0.05 } },
-  { slack: 0.2, worst: 1.5, resigns: true, bot: { playouts: 224000, threads: 2, resignBelow: 0.05 } }
+  { root: 30, slack: 2.7, worst: 16, resigns: false, bot: { playouts: 320, threads: 1, resignBelow: 0 } },
+  { root: 30, slack: 1.8, worst: 11, resigns: true, bot: { playouts: 1300, threads: 1, resignBelow: 0.05 } },
+  { root: 100, slack: 1.0, worst: 6, resigns: true, bot: { playouts: 10000, threads: 1, resignBelow: 0.05 } },
+  { root: 100, slack: 0.2, worst: 1.5, resigns: true, bot: { playouts: 224000, threads: 2, resignBelow: 0.05 } }
 ];
 
 const JUDGE_PLAYOUTS = 1500;
-const ROOT_VISITS = 100;
 const SETTLED = 0.9;
 
 // The search bot's turn: { move } or { resign: true }.
@@ -223,16 +223,17 @@ async function decideBySearch(state, { playouts, threads = 1, resignBelow = 0 },
 // KataGo's turn. Passing and conceding stay with the search bot, which
 // counts dead stones the way the final count does.
 async function decideByKataGo(state, level, seed) {
-  const ending = await decideBySearch(state, { playouts: JUDGE_PLAYOUTS }, seed);
-  if (ending.move === PASS) return ending;
-
   const me = state.toMove;
   const sign = me === BLACK ? 1 : -1;
   const ask = (moves, visits) => katago.analyze({ cells: state.cells, toMove: me, moves },
     { komi: state.komi, visits, priority: PRIORITY.bot });
   const points = state.legalPoints();
-  // A search from the position, and the network's view after every move.
-  const [root, ...after] = await Promise.all([ask([], ROOT_VISITS), ...points.map((p) => ask([p], 1))]);
+  // All at once: whether to pass, a search from the position, and the
+  // network's view after every move.
+  const [ending, root, ...after] = await Promise.all([
+    decideBySearch(state, { playouts: JUDGE_PLAYOUTS }, seed), ask([], level.root), ...points.map((p) => ask([p], 1))
+  ]);
+  if (ending.move === PASS) return ending;
 
   const winrate = me === BLACK ? root.winrate : 1 - root.winrate;
   if (level.resigns && state.moveCount >= Math.floor(state.pointCount / 3) && winrate < 0.02 && sign * root.lead < -10) {

@@ -4,7 +4,7 @@
 // included): the phone then fetches them all again in the background, and
 // the next launch is the new version. KataGo's network isn't here: it is
 // 53 MB, and katago-worker.js keeps it itself.
-const VERSION = "go-app-1";
+const VERSION = "go-app-2";
 const FILES = [
   "./", "styles.css", "app.js", "board.js", "model.js", "engines.js", "engine-worker.js", "katago-worker.js",
   "manifest.webmanifest", "fonts/nunito.woff2", "icons/icon-192.png", "icons/icon-512.png",

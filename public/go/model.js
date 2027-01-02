@@ -229,7 +229,7 @@ export class Review {
 // --- the game -----------------------------------------------------------------------------
 
 // The shortest time the bot appears to think.
-const PACE_MS = 450;
+const PACE_MS = 300;
 const NOTES = {
   occupied: "There's already a stone there",
   suicide: "No liberties there — it would be captured at once",
