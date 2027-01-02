@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Go</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1216">
+  <meta name="description" content="Go on a 9×9 board, against KataGo.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/nunito.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e2b974"/><stop offset="1" stop-color="#cf9f55"/></linearGradient>
+      <radialGradient id="stone1" cx=".36" cy=".3" r=".8" fx=".36" fy=".3"><stop stop-color="#5c5f66"/><stop offset="1" stop-color="#15171a"/></radialGradient>
+      <radialGradient id="stone2" cx=".36" cy=".3" r=".8" fx=".36" fy=".3"><stop stop-color="#fff"/><stop offset="1" stop-color="#d3d0c8"/></radialGradient>
+      <radialGradient id="shade"><stop offset=".86" stop-opacity=".42"/><stop offset=".94" stop-opacity=".2"/><stop offset="1" stop-opacity="0"/></radialGradient>
+    </defs>
+  </svg>
+  <main id="app"></main>
+  <div id="cover" class="cover" inert></div>
+  <div id="sheet" class="sheet" inert><div class="dim" data-act="close-sheet"></div><div class="card"></div></div>
+  <div id="ask" class="ask" inert><div class="dim" data-act="ask-no"></div><div class="options"></div></div>
+  <noscript>Go needs JavaScript.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
